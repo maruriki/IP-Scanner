@@ -7,15 +7,22 @@ from concurrent.futures import ThreadPoolExecutor
 from constants import MAC_VENDERS
 
 
+def _subprocess_kwargs():
+    kwargs = {}
+    if os.name == "nt":
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+    return kwargs
+
+
 def get_mac_address(ip):
     try:
         if os.name == "nt":
-            output = subprocess.check_output(["arp", "-a", ip], text=True)
+            output = subprocess.check_output(["arp", "-a", ip], text=True, **_subprocess_kwargs())
             for line in output.splitlines():
                 if ip in line:
                     return line.split()[1].replace("-", ":").upper()
         else:
-            output = subprocess.check_output(["arp", "-n", ip], text=True)
+            output = subprocess.check_output(["arp", "-n", ip], text=True, **_subprocess_kwargs())
             for line in output.splitlines():
                 if ip in line:
                     return line.split()[2]
@@ -126,6 +133,7 @@ def _resolve_hostname(ip):
                 text=True,
                 timeout=3,
                 stderr=subprocess.DEVNULL,
+                **_subprocess_kwargs(),
             )
             for line in out.splitlines():
                 if f"[{ip}]" in line:
@@ -155,6 +163,7 @@ def _resolve_hostname(ip):
                 text=True,
                 timeout=3,
                 stderr=subprocess.DEVNULL,
+                **_subprocess_kwargs(),
             )
             for line in out.splitlines():
                 if "<00>" in line and "UNIQUE" in line:
@@ -173,6 +182,7 @@ def check_ip(args):
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
+            **_subprocess_kwargs(),
         )
         output = result.stdout
         reachable = "TTL=" in output if os.name == "nt" else result.returncode == 0
